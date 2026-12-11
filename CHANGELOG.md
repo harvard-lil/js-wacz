@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Compatibility notes
+
+- **Minimum node version (breaking).** js-wacz now requires Node.js 26 or later, replacing the previous declared minimum of 20. Node.js 20 reached end-of-life on 2026-04-30; Node.js 26 is the current LTS line.
+
 ## 0.2.0 - 2026-09-10
 
 ### Compatibility notes
