@@ -5,11 +5,15 @@
 ### Compatibility notes
 
 - **Minimum node version (breaking).** js-wacz now requires Node.js 26 or later, replacing the previous declared minimum of 20. Node.js 20 reached end-of-life on 2026-04-30; Node.js 26 is the current LTS line.
+- **CLI rejects extra arguments (breaking).** `js-wacz create` now exits with code 1 and `error: too many arguments for 'create'` when given a positional argument, instead of ignoring it. This includes an unquoted `--file` glob that the shell expands into several paths: previously only the first file was archived; now the command fails. Quote glob patterns, as the `--file` help already advises.
+- **Compressed index bytes.** For archives with 3,000 or more CDX entries, `indexes/index.cdx.gz` is now compressed the way Node.js `zlib` compresses (the `pako` 3 default), so its bytes, the offsets, lengths and digests in `indexes/index.idx`, and the matching `datapackage.json` hashes differ from earlier versions for the same input. The decompressed index is unchanged. Smaller indexes (`indexes/index.cdx`) are not affected.
 
 ### Fixes
 
 - Prevent an intermittent Node.js process abort when indexing fails and the worker pool is closed while workers are still starting. Indexing workers now start on demand and load through `import()`.
 - Refresh locked dependency versions within the existing version ranges, clearing the `cross-spawn` and `brace-expansion` advisories reported by `npm audit` for this repository. The lockfile is not published, so installs of the package resolve these ranges themselves.
+- Write each CDXJ entry once in large indexes. With 3,000 or more entries, the entry at every 3,000-entry boundary was written twice to `indexes/index.cdx.gz`.
+- Update runtime dependencies to new major versions: `chalk` 6, `commander` 15, `pako` 3, `piscina` 5, `sorted-btree` 2 and `uuid` 14. CLI help text wraps some option descriptions at different points.
 
 ## 0.2.0 - 2026-09-10
 

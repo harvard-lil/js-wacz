@@ -79,7 +79,7 @@ js-wacz create --file archive.warc
 js-wacz create --file "collection/*.warc"
 ```
 
-**Note:** When using globs, make sure to surround the path with quotation marks.
+**Note:** When using globs, make sure to surround the path with quotation marks. `create` takes no positional arguments, so an unquoted glob that the shell expands into several paths is rejected with an error.
 
 ### --output, -o
 

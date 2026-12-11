@@ -64,10 +64,7 @@ program.command('create')
   .option(
     '-l --log-directory <string>',
     'Path to a directory of log files to copy into WACZ.')
-  .action(async (name, options, command) => {
-    /** @type {Object} */
-    const values = options._optionValues
-
+  .action(async (values) => {
     /** @type {?WACZ} */
     let archive = null
 

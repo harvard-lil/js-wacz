@@ -579,20 +579,13 @@ export class WACZ {
     try {
       // Process CDX entries by group of ZIP_NUM_SHARED_INDEX_LIMIT for ZipNum Shared Indexing.
       for (let i = 0; i < cdxArray.length; i += ZIP_NUM_SHARED_INDEX_LIMIT) {
-        let upperBound = null
         let cdxSlice = null
         let cdxSliceGzipped = null
         let idxForSlice = null
         let idxMeta = {}
 
-        // Cut a slice in cdxArray of ZIP_NUM_SHARED_INDEX_LIMIT length
-        upperBound = i + ZIP_NUM_SHARED_INDEX_LIMIT
-
-        if (upperBound > cdxArray.length) {
-          upperBound = cdxArray.length - 1
-        }
-
-        cdxSlice = cdxArray.slice(i, upperBound + 1).join('')
+        // End is exclusive: an inclusive end would repeat each boundary entry in the next slice.
+        cdxSlice = cdxArray.slice(i, i + ZIP_NUM_SHARED_INDEX_LIMIT).join('')
 
         // Deflate said slice
         cdxSliceGzipped = this.gzip(cdxSlice)
