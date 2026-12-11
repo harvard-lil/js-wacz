@@ -473,7 +473,9 @@ export class WACZ {
     this.stateCheck()
 
     this.indexWARCPool ??= new Piscina({
-      filename: new URL('./workers/indexWARC.js', import.meta.url).href
+      filename: new URL('./workers/indexWARC.js', import.meta.url).href,
+      // Start workers on demand: idle pre-started workers could still be loading when a failure destroys the pool.
+      minThreads: 1
     })
   }
 

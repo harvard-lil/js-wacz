@@ -8,6 +8,9 @@ import { parse as parseHTML } from 'node-html-parser'
 import { CDXAndRecordIndexer } from 'warcio'
 import { v4 as uuidv4 } from 'uuid'
 
+// Forces Piscina to load this file with import(): Node can abort when a worker is terminated mid-require() of an ES module.
+await null
+
 /**
  * Iterates over a .warc or .warc.gz file and:
  * - Generates CDXJ entries

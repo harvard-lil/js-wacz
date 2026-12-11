@@ -279,6 +279,8 @@ This project uses [Node.js' built-in test runner](https://nodejs.org/api/test.ht
 npm run test
 ```
 
+> **Worker teardown.** Node.js can abort if a worker thread is terminated while it is loading an ES module through `require()`. To avoid this, `workers/indexWARC.js` keeps a top-level `await` (so Piscina loads it with `import()`) and the pool uses `minThreads: 1`. Do not remove either without re-testing.
+
 The suite starts and stops its own local HTTP signing servers, generates real
 cryptographic signatures, and checks independent RSA/ECDSA certificate fixtures.
 
