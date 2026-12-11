@@ -9,6 +9,7 @@
 ### Fixes
 
 - Prevent an intermittent Node.js process abort when indexing fails and the worker pool is closed while workers are still starting. Indexing workers now start on demand and load through `import()`.
+- Refresh locked dependency versions within the existing version ranges, clearing the `cross-spawn` and `brace-expansion` advisories reported by `npm audit` for this repository. The lockfile is not published, so installs of the package resolve these ranges themselves.
 
 ## 0.2.0 - 2026-09-10
 
