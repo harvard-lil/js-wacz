@@ -1,24 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - Unreleased
 
 ### Compatibility notes
 
 - **Minimum node version (breaking).** js-wacz now requires Node.js 26 or later, replacing the previous declared minimum of 20. Node.js 20 reached end-of-life on 2026-04-30; Node.js 26 is the current LTS line.
 - **CLI rejects extra arguments (breaking).** `js-wacz create` now exits with code 1 and `error: too many arguments for 'create'` when given a positional argument, instead of ignoring it. This includes an unquoted `--file` glob that the shell expands into several paths: previously only the first file was archived; now the command fails. Quote glob patterns, as the `--file` help already advises.
-- **Compressed index bytes.** For archives with 3,000 or more CDX entries, `indexes/index.cdx.gz` is now compressed the way Node.js `zlib` compresses (the `pako` 3 default), so its bytes, the offsets, lengths and digests in `indexes/index.idx`, and the matching `datapackage.json` hashes differ from earlier versions for the same input. The decompressed index is unchanged. Smaller indexes (`indexes/index.cdx`) are not affected.
 - **Order of WARCs from a glob.** When a `--file` glob (or an `input` glob) matches several WARCs, they are now added in the order `glob` 15 lists them, which on the macOS system tested is the reverse of the previous order. The `archive/` entries in the ZIP and their `resources` entries in `datapackage.json` follow that order; the WARC bytes and hashes are unchanged, and the set of matched files was the same for every pattern tested. Glob order was never guaranteed; do not rely on it.
+- **Compressed index bytes.** For archives with 3,000 or more CDX entries, `indexes/index.cdx.gz` is now compressed the way Node.js `zlib` compresses (the `pako` 3 default), so its bytes, the offsets, lengths and digests in `indexes/index.idx`, and the matching `datapackage.json` hashes differ from earlier versions for the same input. The decompressed index is unchanged. Smaller indexes (`indexes/index.cdx`) are not affected.
 - **Pages in deeply nested HTML.** Page detection used to skip an HTML page silently when its elements were nested deeply enough to overflow the indexing worker's stack. `node-html-parser` 9 parses such pages, so they now appear in `pages.jsonl`. Detected page titles were unchanged in the cases tested, including entities, whitespace, multiple and SVG `<title>` elements, and malformed markup.
 
 ### Fixes
 
 - Prevent an intermittent Node.js process abort when indexing fails and the worker pool is closed while workers are still starting. Indexing workers now start on demand and load through `import()`.
-- Refresh locked dependency versions within the existing version ranges, clearing the `cross-spawn` and `brace-expansion` advisories reported by `npm audit` for this repository. The lockfile is not published, so installs of the package resolve these ranges themselves.
 - Write each CDXJ entry once in large indexes. With 3,000 or more entries, the entry at every 3,000-entry boundary was written twice to `indexes/index.cdx.gz`.
-- Update runtime dependencies to new major versions: `chalk` 6, `commander` 15, `pako` 3, `piscina` 5, `sorted-btree` 2 and `uuid` 14. CLI help text wraps some option descriptions at different points.
-- Update runtime dependencies to new major versions: `archiver` 8, `glob` 15 and `node-html-parser` 9. Page detection is much faster on pages with very many sibling elements. ZIP entry flags, compression method, entry times, data descriptors and zip64 use are unchanged.
+- Update runtime dependencies to new major versions: `archiver` 8, `chalk` 6, `commander` 15, `glob` 15, `node-html-parser` 9, `pako` 3, `piscina` 5, `sorted-btree` 2 and `uuid` 14. CLI help text wraps some option descriptions at different points. Page detection is much faster on pages with very many sibling elements. ZIP entry flags, compression method, entry times, data descriptors and zip64 use are unchanged.
 - Replace the unmaintained `loglevel-plugin-prefix` with a local helper. CLI log lines keep the same timestamp, level text, colours and output streams; stack traces printed at `--log-level trace` show the helper instead of the plugin.
+- Refresh locked dependency versions within the existing version ranges, clearing the `cross-spawn` and `brace-expansion` advisories reported by `npm audit` for this repository. The lockfile is not published, so installs of the package resolve these ranges themselves.
 - Pin `readdir-glob` 4 in this repository's lockfile through `overrides`, clearing the `minimatch` advisories that `npm audit` reports through `archiver` 8. Overrides do not apply to installs of the published package, which still resolve `readdir-glob` 3 until `archiver` updates its dependency.
+
+### Development
+
+- Lint with ESLint 10 and the `neostandard` config (`eslint.config.mjs`) instead of `standard` 17, which is unmaintained and depends on the deprecated ESLint 8. The existing code passes unchanged; `npm run lint` and `npm run lint-autofix` keep their names. The unused `.vscode` editor settings, which pointed at the `standard` extension, are removed. `neostandard` does not include `standard`'s `dot-notation` or `import/*` rules: `dot-notation` is re-enabled and core `no-duplicate-imports` stands in for `import/no-duplicates`; the other five `import/*` rules are no longer checked. Removing `standard` clears the development-only `npm audit` advisories that came through it.
+- CI runs on Node.js `26.x`, installs with `npm ci --ignore-scripts`, pins `actions/checkout` and `actions/setup-node` to full commit SHAs, and gives workflows read-only access to repository contents. Pull request runs trigger for `main` only.
+- Hold back new dependency releases for seven days: the project `.npmrc` sets `min-release-age=7`, and Dependabot (now also covering GitHub Actions, weekly, with npm minor and patch updates grouped) uses a seven-day cooldown. See "Dependency release age" in the README.
+- The `npm run publish-util` helper asks whether to skip the version bump or make a patch, minor or major bump, instead of always bumping the patch version.
 
 ## 0.2.0 - 2026-09-10
 

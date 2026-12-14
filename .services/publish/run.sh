@@ -28,11 +28,20 @@ then
     fi
 fi
 
-read -p "Bump version number (y/n)? " -n 1 -r
+CURRENT_VERSION=$(node -p "require('./package.json').version")
+read -p "Version is $CURRENT_VERSION. Bump it: (s)kip, (p)atch, m(i)nor or m(a)jor? " -n 1 -r
 echo
-if [[ $REPLY =~ ^[Yy]$ ]]
+if [[ $REPLY =~ ^[Pp]$ ]]
 then
     npm version patch --no-git-tag-version;
+elif [[ $REPLY =~ ^[Ii]$ ]]
+then
+    npm version minor --no-git-tag-version;
+elif [[ $REPLY =~ ^[Aa]$ ]]
+then
+    npm version major --no-git-tag-version;
+else
+    echo "Version left at $CURRENT_VERSION"
 fi
 
 read -p "Do a publish dry-run (y/n)? " -n 1 -r
