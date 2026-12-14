@@ -81,6 +81,8 @@ js-wacz create --file "collection/*.warc"
 
 **Note:** When using globs, make sure to surround the path with quotation marks. `create` takes no positional arguments, so an unquoted glob that the shell expands into several paths is rejected with an error.
 
+**Note:** When a glob matches several files, they are added in the order the `glob` library returns them, which is not guaranteed to be alphabetical. As of the release that moved to `glob` 15, this order is the reverse of earlier versions on the systems tested; it sets the order of `archive/` entries and of `resources` in `datapackage.json`.
+
 ### --output, -o
 
 Specify where the resulting `.wacz` file should be created, and what its filename should be.

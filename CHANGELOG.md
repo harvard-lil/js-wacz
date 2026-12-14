@@ -7,6 +7,8 @@
 - **Minimum node version (breaking).** js-wacz now requires Node.js 26 or later, replacing the previous declared minimum of 20. Node.js 20 reached end-of-life on 2026-04-30; Node.js 26 is the current LTS line.
 - **CLI rejects extra arguments (breaking).** `js-wacz create` now exits with code 1 and `error: too many arguments for 'create'` when given a positional argument, instead of ignoring it. This includes an unquoted `--file` glob that the shell expands into several paths: previously only the first file was archived; now the command fails. Quote glob patterns, as the `--file` help already advises.
 - **Compressed index bytes.** For archives with 3,000 or more CDX entries, `indexes/index.cdx.gz` is now compressed the way Node.js `zlib` compresses (the `pako` 3 default), so its bytes, the offsets, lengths and digests in `indexes/index.idx`, and the matching `datapackage.json` hashes differ from earlier versions for the same input. The decompressed index is unchanged. Smaller indexes (`indexes/index.cdx`) are not affected.
+- **Order of WARCs from a glob.** When a `--file` glob (or an `input` glob) matches several WARCs, they are now added in the order `glob` 15 lists them, which on the macOS system tested is the reverse of the previous order. The `archive/` entries in the ZIP and their `resources` entries in `datapackage.json` follow that order; the WARC bytes and hashes are unchanged, and the set of matched files was the same for every pattern tested. Glob order was never guaranteed; do not rely on it.
+- **Pages in deeply nested HTML.** Page detection used to skip an HTML page silently when its elements were nested deeply enough to overflow the indexing worker's stack. `node-html-parser` 9 parses such pages, so they now appear in `pages.jsonl`. Detected page titles were unchanged in the cases tested, including entities, whitespace, multiple and SVG `<title>` elements, and malformed markup.
 
 ### Fixes
 
@@ -14,6 +16,9 @@
 - Refresh locked dependency versions within the existing version ranges, clearing the `cross-spawn` and `brace-expansion` advisories reported by `npm audit` for this repository. The lockfile is not published, so installs of the package resolve these ranges themselves.
 - Write each CDXJ entry once in large indexes. With 3,000 or more entries, the entry at every 3,000-entry boundary was written twice to `indexes/index.cdx.gz`.
 - Update runtime dependencies to new major versions: `chalk` 6, `commander` 15, `pako` 3, `piscina` 5, `sorted-btree` 2 and `uuid` 14. CLI help text wraps some option descriptions at different points.
+- Update runtime dependencies to new major versions: `archiver` 8, `glob` 15 and `node-html-parser` 9. Page detection is much faster on pages with very many sibling elements. ZIP entry flags, compression method, entry times, data descriptors and zip64 use are unchanged.
+- Replace the unmaintained `loglevel-plugin-prefix` with a local helper. CLI log lines keep the same timestamp, level text, colours and output streams; stack traces printed at `--log-level trace` show the helper instead of the plugin.
+- Pin `readdir-glob` 4 in this repository's lockfile through `overrides`, clearing the `minimatch` advisories that `npm audit` reports through `archiver` 8. Overrides do not apply to installs of the published package, which still resolve `readdir-glob` 3 until `archiver` updates its dependency.
 
 ## 0.2.0 - 2026-09-10
 

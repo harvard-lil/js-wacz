@@ -1,11 +1,11 @@
 #! /usr/bin/env node
 
 import log from 'loglevel'
-import logPrefix from 'loglevel-plugin-prefix'
 import { Command } from 'commander'
 
 import { WACZ } from '../index.js'
-import { PACKAGE_INFO, LOGGING_COLORS } from '../constants.js'
+import { PACKAGE_INFO } from '../constants.js'
+import { applyLogPrefix } from '../utils/log-prefix.js'
 
 const program = new Command()
 
@@ -69,14 +69,7 @@ program.command('create')
     let archive = null
 
     // Set log output level and formatting
-    logPrefix.reg(log)
-    logPrefix.apply(log, {
-      format (level, _name, timestamp) {
-        const timestampColor = LOGGING_COLORS.DEFAULT
-        const msgColor = LOGGING_COLORS[level.toUpperCase()]
-        return `${timestampColor(`[${timestamp}]`)} ${msgColor(level)}`
-      }
-    })
+    applyLogPrefix(log)
 
     if (values?.logLevel) {
       let level = 'info'

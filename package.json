@@ -35,13 +35,12 @@
   },
   "homepage": "https://github.com/harvard-lil/js-wacz#readme",
   "dependencies": {
-    "archiver": "^7.0.1",
+    "archiver": "^8.0.0",
     "chalk": "^6.0.1",
     "commander": "^15.1.0",
-    "glob": "^13.0.6",
+    "glob": "^15.0.2",
     "loglevel": "^1.9.2",
-    "loglevel-plugin-prefix": "^0.8.4",
-    "node-html-parser": "^6.1.13",
+    "node-html-parser": "^9.0.15",
     "pako": "^3.0.3",
     "piscina": "^5.4.0",
     "sorted-btree": "^2.1.0",
@@ -51,5 +50,8 @@
   "devDependencies": {
     "node-stream-zip": "^1.16.0",
     "standard": "^17.1.2"
+  },
+  "overrides": {
+    "readdir-glob": "^4.0.0"
   }
 }
