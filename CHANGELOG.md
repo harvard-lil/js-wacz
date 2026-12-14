@@ -13,6 +13,7 @@
 ### Fixes
 
 - Prevent an intermittent Node.js process abort when indexing fails and the worker pool is closed while workers are still starting. Indexing workers now start on demand and load through `import()`.
+- Fix a discarded export that could wait forever. When an export failed after its entries were written (for example, when the signing server's response was rejected), cleanup could wait on an output stream that never reported completion; the returned promise then never settled and the temporary `.js-wacz-*` directory beside the output was left behind.
 - Write each CDXJ entry once in large indexes. With 3,000 or more entries, the entry at every 3,000-entry boundary was written twice to `indexes/index.cdx.gz`.
 - Update runtime dependencies to new major versions: `archiver` 8, `chalk` 6, `commander` 15, `glob` 15, `node-html-parser` 9, `pako` 3, `piscina` 5, `sorted-btree` 2 and `uuid` 14. CLI help text wraps some option descriptions at different points. Page detection is much faster on pages with very many sibling elements. ZIP entry flags, compression method, entry times, data descriptors and zip64 use are unchanged.
 - Replace the unmaintained `loglevel-plugin-prefix` with a local helper. CLI log lines keep the same timestamp, level text, colours and output streams; stack traces printed at `--log-level trace` show the helper instead of the plugin.

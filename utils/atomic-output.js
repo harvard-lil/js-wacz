@@ -68,7 +68,8 @@ export class AtomicOutput {
   async cleanup () {
     this.closing = true
     this.archive.abort()
-    this.archive.destroy()
+    // Destroy with an error: pipeline() never settles for a source that abort() ended but that closed before emitting 'end'.
+    this.archive.destroy(new Error('Output discarded.'))
     this.stream.destroy()
     await this.completion
     await rm(this.directory, { recursive: true, force: true })
