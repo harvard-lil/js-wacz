@@ -2,7 +2,7 @@ import { createWriteStream, mkdtempSync } from 'node:fs'
 import { rename, rm } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import Archiver from 'archiver'
+import { ZipArchive } from 'archiver'
 
 /** A ZIP staged on the destination filesystem until every write succeeds. */
 export class AtomicOutput {
@@ -14,7 +14,7 @@ export class AtomicOutput {
     this.destination = resolve(destination)
     this.directory = mkdtempSync(join(dirname(this.destination), '.js-wacz-'))
     this.path = join(this.directory, 'archive.wacz')
-    this.archive = new Archiver('zip', { store: true })
+    this.archive = new ZipArchive({ store: true })
     this.stream = createWriteStream(this.path)
 
     // Observe errors immediately, including between incremental library calls.
@@ -68,7 +68,8 @@ export class AtomicOutput {
   async cleanup () {
     this.closing = true
     this.archive.abort()
-    this.archive.destroy()
+    // Destroy with an error: pipeline() never settles for a source that abort() ended but that closed before emitting 'end'.
+    this.archive.destroy(new Error('Output discarded.'))
     this.stream.destroy()
     await this.completion
     await rm(this.directory, { recursive: true, force: true })

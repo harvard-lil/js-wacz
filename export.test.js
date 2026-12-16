@@ -8,8 +8,9 @@ import { join } from 'node:path'
 import { once } from 'node:events'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { gunzipSync } from 'node:zlib'
 import StreamZip from 'node-stream-zip'
-import { WACZ } from './index.js'
+import { WACZ, ZIP_NUM_SHARED_INDEX_LIMIT } from './index.js'
 import { FIXTURES_PATH, PAGES_DIR_FIXTURES_PATH, LOG_DIR_FIXTURES_PATH } from './constants.js'
 import { assertValidWACZSignature } from './utils/signatures.js'
 
@@ -303,6 +304,33 @@ test('an indexing failure closes workers and preserves the destination', async t
   assert.equal(pool.threads.length, 0)
   assert.equal(await readFile(output, 'utf8'), 'previous archive')
   assert.deepEqual(await readdir(directory), ['output.wacz'])
+})
+
+test('a ZipNum shared index holds every CDXJ entry exactly once', async t => {
+  const { archive, output } = await setup(t)
+  const entries = Array.from({ length: ZIP_NUM_SHARED_INDEX_LIMIT * 2 + 1 }, (_, i) =>
+    `test,example)/${String(i).padStart(5, '0')} 20240101000000 {"url":"https://example.test/${i}","offset":${i},"filename":"lil-projects.warc.gz"}\n`)
+  for (const entry of entries) archive.addCDXJ(entry)
+  await archive.process(false)
+  await checkArchive(output)
+
+  const zip = new StreamZip.async({ file: output }) // eslint-disable-line new-cap
+  t.after(() => zip.close())
+  const cdx = await zip.entryData('indexes/index.cdx.gz')
+  const [meta, ...blocks] = (await zip.entryData('indexes/index.idx')).toString().trimEnd().split('\n')
+  assert.match(meta, /^!meta /)
+  assert.equal(blocks.length, 3)
+
+  // Each idx line must locate one gzip member that starts with the entry it names.
+  const indexed = blocks.map(line => {
+    const { offset, length, digest } = JSON.parse(line.slice(line.indexOf('{')))
+    const member = cdx.subarray(offset, offset + length)
+    assert.equal(digest, sha256(member))
+    const text = gunzipSync(member).toString()
+    assert.equal(text.split(' ')[0], line.split(' ')[0])
+    return text
+  }).join('')
+  assert.equal(indexed, entries.join(''))
 })
 
 test('the CLI reports invalid signing configuration without removing an existing output', async t => {

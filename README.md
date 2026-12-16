@@ -1,6 +1,6 @@
 # js-wacz 
 
-[![Tests](https://github.com/harvard-lil/js-wacz/actions/workflows/test.yml/badge.svg)](https://github.com/harvard-lil/js-wacz/actions/workflows/test.yml) [![npm version](https://img.shields.io/npm/v/@harvard-lil/js-wacz)](https://www.npmjs.com/package/@harvard-lil/js-wacz) [![JavaScript Style Guide](https://img.shields.io/badge/code_style-standard-brightgreen.svg)](https://standardjs.com)
+[![Tests](https://github.com/harvard-lil/js-wacz/actions/workflows/test.yml/badge.svg)](https://github.com/harvard-lil/js-wacz/actions/workflows/test.yml) [![npm version](https://img.shields.io/npm/v/@harvard-lil/js-wacz)](https://www.npmjs.com/package/@harvard-lil/js-wacz) [![neostandard javascript style](https://img.shields.io/badge/code_style-neostandard-7fffff?style=flat&labelColor=ff80ff)](https://github.com/neostandard/neostandard)
 
 JavaScript module and CLI tool for working with web archive data using [the WACZ format specification](https://specs.webrecorder.net/wacz/1.1.1/), similar to [Webrecorder's py-wacz](https://github.com/webrecorder/py-wacz).
 
@@ -41,7 +41,7 @@ js-wacz create -f "collection/*.warc.gz" -o "collection.wacz"
 
 ## Install
 
-**js-wacz** requires [Node JS 20+](https://nodejs.org/en/).
+**js-wacz** requires [Node JS 26+](https://nodejs.org/en/).
 
 `npm` can be used to install this package and make the **js-wacz** command accessible system-wide:
 
@@ -79,7 +79,9 @@ js-wacz create --file archive.warc
 js-wacz create --file "collection/*.warc"
 ```
 
-**Note:** When using globs, make sure to surround the path with quotation marks.
+**Note:** When using globs, make sure to surround the path with quotation marks. `create` takes no positional arguments, so an unquoted glob that the shell expands into several paths is rejected with an error.
+
+**Note:** When a glob matches several files, they are added in the order the `glob` library returns them, which is not guaranteed to be alphabetical. As of the release that moved to `glob` 15, this order is the reverse of earlier versions on the systems tested; it sets the order of `archive/` entries and of `resources` in `datapackage.json`.
 
 ### --output, -o
 
@@ -263,11 +265,14 @@ This section lists notable differences in implementation that might affect inter
 
 ## Development
 
-### Standard JS
-This codebase uses the [Standard JS](https://standardjs.com/) coding style. 
+### Linting
+This codebase uses the [Standard JS](https://standardjs.com/) coding style, checked by [ESLint](https://eslint.org/) with the [neostandard](https://github.com/neostandard/neostandard) config (`eslint.config.mjs`).
 - `npm run lint` can be used to check formatting.
 - `npm run lint-autofix` can be used to check formatting _and_ automatically edit files accordingly when possible.
-- Most IDEs can be configured to automatically check and enforce this coding style.
+- Most IDEs can be configured to automatically check and enforce this coding style through their ESLint integration.
+
+### Dependency release age
+The project `.npmrc` sets `min-release-age=7` (npm 11.10 or later), so when npm resolves new versions it only picks ones published at least seven days ago; `npm ci` installs `package-lock.json` as is and does not re-check ages. To take a newer release deliberately, such as a security fix, pass `--min-release-age=0` to that one command (for example `npm install <package>@<version> --min-release-age=0 --ignore-scripts`).
 
 ### JSDoc
 [JSDoc](https://jsdoc.app/) is used for both documentation and loose type checking purposes on this project.
@@ -279,6 +284,8 @@ This project uses [Node.js' built-in test runner](https://nodejs.org/api/test.ht
 npm run test
 ```
 
+> **Worker teardown.** Node.js can abort if a worker thread is terminated while it is loading an ES module through `require()`. To avoid this, `workers/indexWARC.js` keeps a top-level `await` (so Piscina loads it with `import()`) and the pool uses `minThreads: 1`. Do not remove either without re-testing.
+
 The suite starts and stops its own local HTTP signing servers, generates real
 cryptographic signatures, and checks independent RSA/ECDSA certificate fixtures.
 
@@ -288,7 +295,7 @@ cryptographic signatures, and checks independent RSA/ECDSA certificate fixtures.
 # Runs test suite
 npm run test
 
-# Runs linter
+# Runs linter (ESLint with neostandard)
 npm run lint
 
 # Runs linter and attempts to automatically fix issues

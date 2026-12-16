@@ -1,7 +1,21 @@
 version: 2
 updates:
   - package-ecosystem: "npm"
-    target-branch: "dependabot"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+    # Matches .npmrc min-release-age; cooldown does not apply to security updates.
+    cooldown:
+      default-days: 7
+    groups:
+      npm-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 7

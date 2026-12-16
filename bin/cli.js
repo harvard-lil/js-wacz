@@ -1,11 +1,15 @@
 #! /usr/bin/env node
 
 import log from 'loglevel'
-import logPrefix from 'loglevel-plugin-prefix'
 import { Command } from 'commander'
 
 import { WACZ } from '../index.js'
-import { PACKAGE_INFO, LOGGING_COLORS } from '../constants.js'
+import { PACKAGE_INFO } from '../constants.js'
+import { applyLogPrefix } from '../utils/log-prefix.js'
+
+const EXCESS_ARGUMENTS_HINT =
+  'Hint: --file takes a single value. To pass several files, quote the glob ' +
+  'so js-wacz expands it: --file "collection/*.warc"'
 
 const program = new Command()
 
@@ -64,22 +68,19 @@ program.command('create')
   .option(
     '-l --log-directory <string>',
     'Path to a directory of log files to copy into WACZ.')
-  .action(async (name, options, command) => {
-    /** @type {Object} */
-    const values = options._optionValues
-
+  // An unquoted --file glob reaches us as extra arguments once the shell expands it.
+  .exitOverride((err) => {
+    if (err.code === 'commander.excessArguments') {
+      console.error(EXCESS_ARGUMENTS_HINT)
+    }
+    process.exit(err.exitCode)
+  })
+  .action(async (values) => {
     /** @type {?WACZ} */
     let archive = null
 
     // Set log output level and formatting
-    logPrefix.reg(log)
-    logPrefix.apply(log, {
-      format (level, _name, timestamp) {
-        const timestampColor = LOGGING_COLORS.DEFAULT
-        const msgColor = LOGGING_COLORS[level.toUpperCase()]
-        return `${timestampColor(`[${timestamp}]`)} ${msgColor(level)}`
-      }
-    })
+    applyLogPrefix(log)
 
     if (values?.logLevel) {
       let level = 'info'
