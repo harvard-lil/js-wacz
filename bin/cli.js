@@ -7,6 +7,10 @@ import { WACZ } from '../index.js'
 import { PACKAGE_INFO } from '../constants.js'
 import { applyLogPrefix } from '../utils/log-prefix.js'
 
+const EXCESS_ARGUMENTS_HINT =
+  'Hint: --file takes a single value. To pass several files, quote the glob ' +
+  'so js-wacz expands it: --file "collection/*.warc"'
+
 const program = new Command()
 
 /**
@@ -64,6 +68,13 @@ program.command('create')
   .option(
     '-l --log-directory <string>',
     'Path to a directory of log files to copy into WACZ.')
+  // An unquoted --file glob reaches us as extra arguments once the shell expands it.
+  .exitOverride((err) => {
+    if (err.code === 'commander.excessArguments') {
+      console.error(EXCESS_ARGUMENTS_HINT)
+    }
+    process.exit(err.exitCode)
+  })
   .action(async (values) => {
     /** @type {?WACZ} */
     let archive = null
