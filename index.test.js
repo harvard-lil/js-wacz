@@ -3,13 +3,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { sep } from 'path'
+import { gunzipSync } from 'node:zlib'
 import fs from 'fs/promises'
 
 import log from 'loglevel'
 import { globSync } from 'glob'
 import StreamZip from 'node-stream-zip'
 
-import { WACZ } from './index.js'
+import { WACZ, ZIP_NUM_SHARED_INDEX_LIMIT } from './index.js'
 import { FIXTURES_PATH, PAGES_DIR_FIXTURES_PATH, PAGES_FIXTURE_PATH, EXTRA_PAGES_FIXTURE_PATH, LOG_DIR_FIXTURES_PATH, LOG_FILE_FIXTURE_PATH, CDXJ_DIR_FIXTURES_PATH } from './constants.js'
 import { assertSHA256WithPrefix } from './utils/assertions.js'
 
@@ -209,6 +210,29 @@ test('addCDXJ adds entry to cdxTree and turns indexFromWARCs off.', async (_t) =
   assert.equal(archive.cdxTree.length, 1)
 })
 
+test('ZipNum blocks contain each CDX entry exactly once', async () => {
+  const archive = new WACZ({ input: FIXTURE_INPUT })
+  const limit = ZIP_NUM_SHARED_INDEX_LIMIT
+  const entries = Array.from({ length: 2 * limit + 1 }, (_, i) =>
+    `com,example)/${String(i).padStart(5, '0')} 20240101000000 {}\n`
+  )
+  const files = new Map()
+  archive.addFileToZip = async (data, name) => { files.set(name, data) }
+  archive.cdxArray = entries
+  await archive.writeIndexesToZip()
+
+  const index = files.get('indexes/index.cdx.gz')
+  const rows = files.get('indexes/index.idx').toString().trimEnd().split('\n').slice(1)
+  assert.equal(rows.length, 3)
+  for (const [i, row] of rows.entries()) {
+    const { offset, length } = JSON.parse(row.slice(row.indexOf('{')))
+    const block = gunzipSync(index.subarray(offset, offset + length)).toString()
+    const lines = block.trimEnd().split('\n')
+    assert.equal(lines.length, i === 2 ? 1 : limit)
+    assert.equal(block, entries.slice(i * limit, (i + 1) * limit).join(''))
+  }
+})
+
 test('WACZ.process runs the entire process and writes a valid .wacz to disk, accounting for options.', async (_t) => {
   //
   // Preparation step: create WACZ out of .warc.gz files in "fixtures" folder.
@@ -242,7 +266,6 @@ test('WACZ.process runs the entire process and writes a valid .wacz to disk, acc
   //
   // Indexes should be present
   //
-  // NOTE: A test for the ZipNum Shared Index feature would require additional / larger fixtures.
   assert(await zip.entryData('indexes/index.cdx'))
 
   //
@@ -398,7 +421,6 @@ test('WACZ.process with cdxj option creates valid WACZ with index from provided 
   //
   // Indexes should be present
   //
-  // NOTE: A test for the ZipNum Shared Index feature would require additional / larger fixtures.
   assert(await zip.entryData('indexes/index.cdx'))
 
   // Check index contests
